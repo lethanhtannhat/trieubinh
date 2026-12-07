@@ -67,8 +67,28 @@ def tn(ques1,stt,number_answers):
     radio_buttons = []
     
     for i in range(1, number_answers+1):
-        my_string.append(f'/html/body/div/div[2]/form/div[2]/div/div[2]/div[{stt+1}]/div/div/div[2]/div[1]/div/span/div/div[{i}]/label/div/div[1]/div')
-
+        my_string.append(f'/html/body/div[2]/div/div/main/section/div/div/div/section/div/div/div/div/div[2]/div/div/div[{i}]/div/div/label/span[2]/span/span')
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section/div/div/div/div/div[2]/div/div/div[2]/div/div/label/span[2]/span/span
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section[1]/div/div/div/div/div[2]/div/div/div[3]/div/div/label/span[2]/span/span
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section[4]/div/div/div/div/div[2]/div/div/div[3]/div/div/label/span[2]/span/span
+        radio_buttons.append(WebDriverWait(driver, 10).until(
+            EC.visibility_of_all_elements_located((By.XPATH, my_string[i-1]))
+        ))
+        
+        for radio in radio_buttons[i-1]:
+            if radio.get_attribute("data-value") == ques1 or str(vitri) == ques1:
+                driver.execute_script("arguments[0].click();", radio)
+        vitri += 1
+def tn1(ques1,stt,number_answers):
+    vitri = 1
+    my_string = []
+    radio_buttons = []
+    
+    for i in range(1, number_answers+1):
+        my_string.append(f'/html/body/div[2]/div/div/main/section/div/div/div/section[{stt}]/div/div/div/div/div[2]/div/div/div[{i}]/div/div/label/span[2]/span/span')
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section/div/div/div/div/div[2]/div/div/div[2]/div/div/label/span[2]/span/span
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section[1]/div/div/div/div/div[2]/div/div/div[3]/div/div/label/span[2]/span/span
+                            #/html/body/div[2]/div/div/main/section/div/div/div/section[4]/div/div/div/div/div[2]/div/div/div[3]/div/div/label/span[2]/span/span
         radio_buttons.append(WebDriverWait(driver, 10).until(
             EC.visibility_of_all_elements_located((By.XPATH, my_string[i-1]))
         ))
@@ -134,18 +154,21 @@ def gio(hour, minute,stt):
     for i in range(len(input_array)):
         input_array[i].clear()
         input_array[i].send_keys([hour, minute][i])
-def pvtt(a,stt,number_answers):   
+def pvtt(a, stt, number_answers):   
     my_string = []
     radio_buttons = []
-    for i in range(1, number_answers+1):
-        my_string.append(f'/html/body/div/div[2]/form/div[2]/div/div[2]/div[{stt+1}]/div/div/div[2]/div[1]/span/div/label[{i}]/div[2]/div/div')
+    for i in range(1, number_answers + 1):
+        # 1. Thêm /input ở cuối đúng như XPath mẫu bạn note
+        my_string.append(f'/html/body/div[2]/div/div/main/section/div/div/div/section/div/div/div/div/div[2]/div/div[{stt}]/div[2]/div/div/div[{i}]/label/input')
         
+        # 2. Đổi visibility -> presence vì thẻ <input> của Qualtrics bị ẩn CSS
+        radio_buttons.append(WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located((By.XPATH, my_string[i-1]))))
         
-        #câu trắc nghiệm 
-        radio_buttons.append(WebDriverWait(driver, 10).until(EC.visibility_of_all_elements_located((By.XPATH, my_string[i-1])))) #lấy xpath ô trắc nghiệm 1
         for radio in radio_buttons[i-1]:
-            if radio.get_attribute("data-value") == a:
+            # 3. Dùng str(i) == str(a) thay cho data-value (vì Qualtrics không có attribute data-value)
+            if str(i) == str(a):
                 driver.execute_script("arguments[0].click();", radio)
+                break
 def hk_grid(*args, stt, colums):
     compare_values = [list(arg) for arg in args]  # Chia thành các hàng (số câu hỏi)
     rows = len(compare_values)
@@ -156,7 +179,7 @@ def hk_grid(*args, stt, colums):
     for j in range(1, rows + 1):
         for i in range(1, colums +1):
             index = (j-1) * colums + (i-1)
-            my_string.append(f'/html/body/div/div[2]/form/div[2]/div/div[2]/div[{stt+1}]/div/div/div[2]/div/div[1]/div/div[{k}]/span/div[{i+1}]/div/div')
+            my_string.append(f'/html/body/div[2]/div/div/main/section/div/div/div/section/div/div/div/div/div[2]/div/div[{j}]/div[2]/div/div/div[{i}]/label/input')
             radio_buttons.append(WebDriverWait(driver, 10).until(EC.visibility_of_all_elements_located((By.XPATH, my_string[index])))) #lấy xpath ô trắc nghiệm 1
             for radio in radio_buttons[index]:
                 for value in compare_values[j-1]:
@@ -191,13 +214,39 @@ def hk_luoi(*args, stt, rows, colums):
             vitri=vitri+1                        
         vitri=1
         k += 2
-
+def hk_grid1(stt, colums, *args):
+    # Xử lý an toàn dù arg truyền vào là số (5), chuỗi ('5') hay danh sách ([5])
+    compare_values = [list(arg) if isinstance(arg, (list, tuple)) else [arg] for arg in args]
+    rows = len(compare_values)
+    
+    for j in range(1, rows + 1):
+        for i in range(1, colums + 1):
+            # XPath chuẩn xác 100% theo dòng XPath mới bạn cung cấp:
+            # Hàng là div[{j}], Cột là div[{i}], đuôi là /label/input
+            xpath = (
+                f"/html/body/div[2]/div/div/main/section/div/div/div/section"
+                f"/div/div/div[2]/div/div[2]/div/div[{j}]/div[2]/div/div/div[{i}]/label"
+            )
+            
+            try:
+                element = WebDriverWait(driver, 5).until(
+                    EC.presence_of_element_located((By.XPATH, xpath))
+                )
+                
+                for target_val in compare_values[j - 1]:
+                    if str(i) == str(target_val):
+                        driver.execute_script("arguments[0].click();", element)
+                        break
+                        
+            except Exception as e:
+                print(f"Không tìm thấy phần tử ở Hàng {j}, Cột {i}: {e}")
 def fill_form(name,stt):
     fill(name,stt)
 
 def tracnghiem(ques1, stt, number_answers):
     tn(ques1,stt,number_answers)
-
+def tracnghiem1(ques1, stt, number_answers):
+    tn1(ques1,stt,number_answers)
 def menuthaxuong(ques1, stt, number_answers):
     mntx(ques1,stt,number_answers)
 
@@ -214,7 +263,7 @@ def phamvituyentinh(a,stt,number_answers):
     pvtt(a,stt,number_answers)
           
 def luoitracnghiem(*args, stt, colums):
-    hk_grid(*args, stt=stt, colums=colums)
+    hk_grid1(stt, colums, *args)
 
 def luoihopkiem(*args, stt, rows, colums):
     hk_luoi(*args, stt=stt, rows=rows, colums=colums)
@@ -225,7 +274,7 @@ except FileNotFoundError:
     index = 0
 
 # Mở và đọc CSV
-with open("test5.csv", encoding="utf-8-sig") as file:
+with open("test.csv", encoding="utf-8-sig") as file:
     reader = list(csv.reader(file))
     total_rows = len(reader)
 
@@ -241,44 +290,52 @@ try:
     for i in range(index, total_rows):
         
         row = reader[i]
-        driver.get('https://docs.google.com/forms/d/e/1FAIpQLSdXxlMhhFZed9dy1-1T9asFT6cO8HRDJdYiIb7-3YJ8W58JDA/viewform')
-        time.sleep(0.2)
-        tracnghiem(row[0],0,2)
-        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="mG61Hd"]/div[2]/div/div[3]/div[1]/div[1]/div')))
+        driver.get('https://qualtricsxmzdsjqqmnl.qualtrics.com/jfe/form/SV_4ZRAzqWr1uCQn6C')
+        time.sleep(2)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
         driver.execute_script("arguments[0].click();", next_button)
-        time.sleep(0.2)
-        tracnghiem(row[1],1,3)
-        tracnghiem(row[2],2,4)
-        fill_form(row[3],3)
-        hopkiem(row[4],row[5],row[6],row[7],row[8],row[9],row[10],stt=4)
-        tracnghiem(row[11],5,8)
-        luoitracnghiem(row[12],row[13],row[14],row[15],row[16],row[17],stt=6,colums=5)
-        hopkiem(row[18],row[19],row[20],row[21],row[22],row[23],row[24],stt=7)
-        luoitracnghiem(row[25],row[26],row[27],row[28],stt=8,colums=5)
-        luoitracnghiem(row[29],row[30],row[31],row[32],stt=9,colums=5)
-        luoitracnghiem(row[33],stt=10,colums=5)
-        luoitracnghiem(row[34],row[35],row[36],row[37],row[38],row[39],row[40],row[41],stt=11,colums=5)
-        luoitracnghiem(row[42],row[43],row[44],row[45],row[46],stt=12,colums=5)
-        luoitracnghiem(row[47],row[48],row[49],row[50],row[51],stt=13,colums=5)
-        tracnghiem(row[52],14,2)
-        luoitracnghiem(row[53],row[54],row[55],row[56],stt=15,colums=5)
-        luoitracnghiem(row[57],row[58],row[59],row[60],row[61],row[62],stt=16,colums=5)
-        tracnghiem(row[63],17,5)
-        submit_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="mG61Hd"]/div[2]/div/div[3]/div[1]/div[1]/div[2]')))
-        driver.execute_script("arguments[0].click();", submit_button)
-        time.sleep(0.2)
-        luoitracnghiem(row[64],row[65],row[66],row[67],row[68],row[69],stt=1,colums=5)
-        fill_form(row[70],2)
-        fill_form(row[71],3)
-        submit_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="mG61Hd"]/div[2]/div/div[3]/div[1]/div[1]/div[2]')))
-        driver.execute_script("arguments[0].click();", submit_button)
-        time.sleep(0.5)
+        time.sleep(2)
+        tracnghiem(row[0],1,2)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(2)
+        tracnghiem1(row[1],1,5)
+        tracnghiem1(row[2],2,2)
+        tracnghiem1(row[3],3,2)
+        tracnghiem1(row[4],4,4)
+        tracnghiem1(row[5],5,3)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(3)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(3)
+        phamvituyentinh(row[6],1,7)
+        phamvituyentinh(row[7],2,7)
+        phamvituyentinh(row[8],3,7)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(5)
+        phamvituyentinh(row[9],1,7)
+        phamvituyentinh(row[10],2,7)
+        phamvituyentinh(row[11],3,7)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(7)
+        phamvituyentinh(row[12],1,7)
+        phamvituyentinh(row[13],2,7)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(9)
+        time.sleep(random.randint(30,150)) 
+        tracnghiem(row[14],1,3)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
+        time.sleep(10)
+        next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
+        driver.execute_script("arguments[0].click();", next_button)
     
-        submit_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="mG61Hd"]/div[2]/div/div[3]/div[1]/div[1]/div[2]')))
-        driver.execute_script("arguments[0].click();", submit_button)
-        time.sleep(0.6)
-    
-        time.sleep(random.randint(60,300))  
+        time.sleep(random.randint(60,1000))  
 
         print(i)
         # Ghi index sau mỗi lần submit
