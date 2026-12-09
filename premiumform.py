@@ -335,7 +335,7 @@ try:
         next_button = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[@id="next-button"]')))
         driver.execute_script("arguments[0].click();", next_button)
     
-        time.sleep(random.randint(60,700))  
+        time.sleep(random.randint(60,400))  
 
         print(i)
         # Ghi index sau mỗi lần submit
